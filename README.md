@@ -15,6 +15,52 @@ The output for the course test program (`TESTFW.txt`) matches the instructor's e
 - **Source rearrangement (R1):** variables move to the top, but only if no format 3 instruction goes out of range.
 - **Error reporting (R8):** a bad line produces no code, but LOCCTR still advances.
 - **Trace (R7):** a snapshot after every line, shown in the GUI or written to a text file.
+  
+## The GUI
+
+The PySide6 interface replaces the classic trace file. You can watch the assembler work line by line and inspect every table at any moment. The header always shows the file name, whether it assembled cleanly, and the program's start address, length and entry point.
+
+### Execution trace (R7)
+
+![Execution trace](docs/screenshots/1-execution-trace.png)
+
+The heart of the GUI.
+- **Left:** the rearranged source with each line's LOCCTR and the object code it produced. Click any line to jump to it.
+- **Right:** the state *after* the selected line: LOCCTR before → after, the statement, and the bytes produced.
+- **Activity tabs:** *What happened* (labels defined, forward references, flushes, corrections) and *Errors at this line*.
+- **Bottom tabs:** the H/T/E records produced so far, with correction records in purple and the open T record marked, plus SYMTAB and LITTAB exactly as they were at that step.
+- **Navigation:** First / Previous / Next / Last, a slider, and Play with adjustable speed.
+
+### Rearrangement (R1)
+
+![Rearrangement](docs/screenshots/2-rearrangement.png)
+
+- **Top:** the original and rearranged sources side by side, with line numbers and syntax highlighting.
+- **Middle table:** one row per labeled data definition: original and new line, original and new address, and whether it moved. Green = moved, amber = kept in place.
+- **Decision details:** select a row to see the rule that decided it, or the exact instruction that would have gone out of range.
+
+### Object program
+
+![Object program](docs/screenshots/3-object-program.png)
+
+- **Records table:** every H, T and E record in production order (never sorted), with start address, length, relocation mask and object code.
+- **Correction records** are highlighted in purple so you can see which dummy zeros they fix. Hover a row to see the mask in bits.
+- **Object file:** the final file in the compact format. You can copy it to the clipboard, save it, or switch to a spaced view for reading.
+
+### Symbol and literal tables
+
+![Symbol and literal tables](docs/screenshots/4-symbol-literal-tables.png)
+
+- **SYMTAB:** every label with its address, whether it's defined, and any forward references still waiting for it. Undefined symbols show in red.
+- **LITTAB:** every literal with its value, length, address and whether its pool has been placed. The pool order is the order of first use.
+- **Details panel:** select a symbol to see its pending references.
+
+### Summary and export
+
+![Summary and export](docs/screenshots/5-summary-export.png)
+
+- **Summary:** program facts (name, start, length, entry point, number of symbols, literals, T and correction records, errors), the rearrangement report and the final object program.
+- **Export buttons:** save the object program, rearranged source, error report, symbol table and literal table, or all of them at once.
 
 ## Architecture
 
