@@ -1,147 +1,153 @@
-# One-Pass SIC/XE Assembler (modified machine)
+# One-Pass SIC/XE Assembler
 
-A one-pass, assemble-and-load assembler for the modified SIC/XE machine described in
-the project specification (*Project: One-Pass SIC/XE Assembler*). It has a desktop GUI that
-replaces the trace file (bonus) and shows the full R7 trace interactively.
+A one-pass, assemble-and-load assembler for a **modified SIC/XE machine**, written in Python, with a PySide6 GUI that shows the state of the assembler after every line.
 
-Author: Shrouq
+The output for the course test program (`TESTFW.txt`) matches the instructor's expected object file exactly.
 
-## 1. Features
+## Features
 
-| Requirement | What is implemented |
-|---|---|
-| R1 Rearrangement | Labeled RESW/RESB/BYTE/WORD-decimal moved after START in original order. WORD with a label operand, unlabeled data, instructions, LTORG and END never move. A move is refused if any format 3 reference that was in PC-relative range would go out of range. The blocking instruction is reported. |
-| R2 Tables | One LOCCTR, SYMTAB (address, defined flag, forward-reference list) and LITTAB (text, length, address, placed flag, forward-reference list) |
-| R3 Encoding | Formats 1, 2, 3, 4, **5** (ADDK/SUBK) and **6** (`&` prefix), WORD, BYTE, literal pools |
-| R4 Forward references | Dummy zeros, oldest-first reference lists, a flush when a symbol is defined, then one correction T record per reference. A correction is refused when it is out of range. Undefined symbols are reported at END. |
-| R5 Literals | `=C'..'` / `=X'..'`, one entry per identical text, pools at LTORG and END in first-use order, literal corrections, backward references to placed pools |
-| R6 Records | H/T/E in production order. Regular cuts: RESW/RESB, or the record reaching 1E (30) bytes. Extra cuts required by R6: right after an item holding a final address (mask ≠ 000), and before the correction records when a forward reference is resolved. 12-bit **half-byte** relocation mask (01F / 00F / 03F / 000) |
-| R7 Trace | Each line's state is stored in an immutable snapshot and browsed in the GUI. An optional text trace export is also available. |
-| R8 Errors | Every listed error, with the line number, in the GUI and on the console. An erroneous statement produces no code but still advances LOCCTR. |
+- **All six instruction formats**, including the two new ones:
+  - **Format 5** (`ADDK`, `SUBK`): register + 8-bit constant → `ADDK X,5` = `F81005`
+  - **Format 6** (`&` prefix): 16-bit direct address, n = i = 0 → `&LDA RESULT` = `000002`
+- **One pass:** a label used before it's defined gets dummy zeros, then a **correction T record** when the label is reached.
+- **Literals** (`=C'EOF'`, `=X'01'`) with pools at `LTORG` and `END`.
+- **Relocation mask** in half-byte units: `01F` (format 4), `00F` (format 6), `03F` (WORD).
+- **Source rearrangement (R1):** variables move to the top, but only if no format 3 instruction goes out of range.
+- **Error reporting (R8):** a bad line produces no code, but LOCCTR still advances.
+- **Trace (R7):** a snapshot after every line, shown in the GUI or written to a text file.
 
-## 2. Requirements
+## Architecture
 
-* Python 3.10 or newer
-* PySide6 (GUI only) and pytest (tests only): `pip install -r requirements.txt`
+The source goes in at the top. Each file hands its result to the next. Dashed lines are helper files used along the way.
 
-The assembler engine (`assembler/`) uses only the Python standard library, so the command
-line works without PySide6.
+```mermaid
+flowchart TD
+    SRC["TESTFW.txt<br/>assembly source"] --> PIPE["main.py + pipeline.py<br/>start and run everything"]
+    PIPE --> RE["rearrange.py<br/>R1: variables to the top"]
+    RE --> ENG["engine.py<br/>one pass · SYMTAB · LITTAB<br/>dummy zeros → corrections"]
+    RE --> RS["Rearranged source"]
+    PARSER["parser.py<br/>splits a line into fields"] -.-> RE
+    STMT["statement.py<br/>format, size, line errors"] -.-> RE
+    PARSER -.-> ENG
+    STMT -.-> ENG
+    ENC["encoder.py<br/>bytes of formats 1–6"] -.-> ENG
+    ERR["errors.py<br/>error types (R8)"] -.-> ENG
+    REC["records.py<br/>T records, cuts, mask"] -.-> ENG
+    TR["trace.py<br/>snapshot per line"] -.-> ENG
+    ENG --> OBJ["Object program<br/>H, T, E records"]
+    ENG --> TRC["Trace file + GUI"]
 
-## 3. Installation
+    classDef mariam fill:#dbeafe,stroke:#2563eb
+    classDef nour fill:#fde2d8,stroke:#ea580c
+    classDef pair fill:#d1fae5,stroke:#1e3a5f,stroke-width:2px
+    classDef jomana fill:#e2e8f0,stroke:#1e3a5f
+    class PARSER,STMT,ENC mariam
+    class RE,ERR nour
+    class ENG pair
+    class PIPE,REC,TR jomana
+```
+
+### Following one line through the code
+
+Take `JEQ DONE`, where `DONE` isn't defined yet:
+
+1. `parser.py` splits it → op `JEQ`, operand `DONE`
+2. `statement.py` → format 3, 3 bytes
+3. `engine.py` → `DONE` is unknown, so it's added to DONE's waiting list
+4. `encoder.py` → dummy zeros `332000`
+5. `records.py` → added to the open T record
+
+When `DONE RSUB` is reached, the engine defines `DONE = 000024`, closes the T record, and writes the correction `T000018 03 000 332009`.
+
+## Team and responsibilities
+
+| Member | Part | Files | Requirements |
+|---|---|---|---|
+| **Mariam** | Reading lines and building the bytes | `optab.py`, `opcodes.txt`, `parser.py`, `statement.py`, `encoder.py` | R3 |
+| **Nour** | Rearrangement and errors | `rearrange.py`, `errors.py` | R1, R8 |
+| **Shrouq** | The one-pass engine | `engine.py` | R2, R4, R5 |
+| **Joumana** | Records, mask, trace and GUI | `records.py`, `trace.py`, `pipeline.py`, `main.py`, `gui/` | R6, R7 |
+
+### Mariam: reading lines and building the bytes
+Turns text into bytes.
+- **`parser.py`** splits each line into label, operation, operand and comment.
+- **`statement.py`** decides the format from the prefix: none = 3, `+` = 4, `&` = 6, and ADDK/SUBK = 5. It also computes each statement's size and catches line-level errors, such as `#` in format 6 or a format 5 constant above 255.
+- **`encoder.py`** builds the exact bits of every format, including PC-relative displacements in 12-bit two's complement.
+
+### Nour: rearrangement and errors
+Runs before assembly and decides what counts as a mistake.
+- **`rearrange.py`** moves labeled RESW/RESB/BYTE/WORD-number definitions to just after START. Before each move it recomputes every address and checks that no format 3 instruction leaves the −2048..2047 range. `WORD <label>` never moves.
+- **`errors.py`** defines every error type. A bad line produces no code, but LOCCTR still moves forward.
+
+### Shrouq: the one-pass engine
+The heart of the assembler.
+- **`engine.py`** reads the source once and keeps LOCCTR, SYMTAB and LITTAB.
+- **Forward references:** a label used before it's defined gets dummy zeros and joins that label's waiting list. When the label is defined, the open T record is closed and one correction record is written per waiting instruction, oldest first.
+- **Literal pools:** literals are placed at LTORG/END in order of first use, followed by their corrections.
+
+### Jomana: records, mask, trace and GUI
+Everything that comes out.
+- **`records.py`** builds the H/T/E records and cuts a T record when:
+  - memory is reserved (RESW/RESB);
+  - it reaches 1E bytes;
+  - right after an item holding a final address;
+  - before correction records.
+
+  It also computes the half-byte relocation mask.
+- **`trace.py`** saves a frozen snapshot of all tables after every line.
+- **`gui/`** displays those snapshots step by step; it never assembles anything itself.
+
+## Project structure
+
+```
+main.py                 entry point (GUI, or --cli for the terminal)
+assembler/
+  opcodes.txt, optab.py  opcode table and registers
+  parser.py              split a line into fields
+  statement.py           format, size and line errors
+  encoder.py             bytes of formats 1–6 and WORD
+  rearrange.py           R1 source rearrangement
+  engine.py              the one pass
+  records.py             H/T/E records, T-record cutting, mask
+  trace.py               snapshots and the text trace
+  errors.py              error types
+  pipeline.py            runs everything and writes the output files
+gui/                     PySide6 interface
+tests/                   pytest suite (154 tests)
+input/TESTFW.txt         course test program
+output/                  generated object program, rearranged source, trace
+samples/                 extra demo programs (errors, blocked moves, all formats)
+```
+
+## Getting started
 
 ```bash
-cd OnePassSICXE
-python -m venv .venv
-# Windows: .venv\Scripts\activate      macOS/Linux: source .venv/bin/activate
-pip install -r requirements.txt
+pip install -r requirements.txt               # PySide6 (GUI) + pytest
+python main.py input/TESTFW.txt               # open the GUI
+python main.py --cli input/TESTFW.txt         # results in the terminal
+python main.py --cli input/TESTFW.txt --trace # also write the trace file
+python -m pytest                              # run the tests
 ```
 
-## 4. Running
+> Using Anaconda? Create a clean environment first (`conda create -n sicxe python=3.12`) to avoid Qt DLL conflicts.
 
-### GUI
-
-```bash
-python main.py                      # empty window
-python main.py input/TESTFW.txt     # opens and assembles the file
-```
-
-1. **Load a source:** use *Open...* (Ctrl+O) or the *Samples* menu. The source appears in the *Source* tab, where you can also edit it.
-2. **Assemble:** press **F5**, or click *Assemble*. The window then:
-   * runs the real R1 rearrangement and the one-pass engine;
-   * prints the errors to the console;
-   * fills every tab.
-3. **Rearrangement (R1) tab:** shows the original and rearranged sources side by side, with one row per variable: moved or not, its original and new address, and the reason. Select a row to see the blocking instruction and its displacement before and after the move.
-4. **Execution trace (R7) tab:** this replaces the trace file.
-   * **Navigation:** *First*, *Previous*, *Next* and *Last* (Ctrl+Home, Ctrl+Left, Ctrl+Right, Ctrl+End). You can also use the step box or the slider, or click any line of the listing.
-   * **Playback:** *Play*/*Pause* (Ctrl+P) and *Stop*, with four speeds.
-   * **What each step shows:**
-     * the line number, the original line and LOCCTR (before → after);
-     * the statement and the object code it produced;
-     * the bytes produced, including correction records;
-     * "What happened": definitions, flushes, corrections, pool placement;
-     * the errors on that line;
-     * the full SYMTAB and LITTAB as they were after that line;
-     * every H/T record produced so far, with the open T record marked **OPEN**, corrections in purple, and the E record at END.
-   * The H length shows `000000` until END, as R7 allows.
-5. **Symbol & literal tables tab:** shows the final SYMTAB and LITTAB. Undefined symbols are red, and selecting one shows its pending references.
-6. **Object program tab:** a records table (type, start, length, mask, code, and whether the record is a correction) plus the raw object file. You can copy it to the clipboard or save it. Files are written in the compact layout of the instructor's `TESTFW_obj.txt` (`HTESTFW000000000028`); a checkbox shows blanks between fields for reading.
-7. **Errors tab:** shows the severity, line, original line, type, item, message and effect on the code. Double-click an error to open that step in the trace.
-8. **Summary & export tab:** shows the program facts. *Export all outputs...* writes the files below to a folder you choose:
-   * `<name>_student_obj.txt`
-   * `<name>_student_rearranged.txt`
-   * the error report, SYMTAB, LITTAB and summary.
-
-### Command line
-
-```bash
-python main.py --cli input/TESTFW.txt            # writes output/TESTFW_student_obj.txt
-                                                 #    and output/TESTFW_student_rearranged.txt
-python main.py --cli input/TESTFW.txt --trace    # also output/TESTFW_student_trace.txt
-python main.py --cli prog.txt -o out --spaced    # other folder, blanks between fields
-```
-
-The exit code is 0 when there are no errors, 1 when there are assembly errors and 2 when the file is unreadable.
-
-## 5. Input format
-
-The parser is free-form: fields are separated by blanks or tabs, and fixed columns are not needed.
+## Example: TESTFW output
 
 ```
-LABEL   OPERATION   OPERAND     comment
+HTESTFW000000000028
+T000000020004F4B
+T0000050303F000002
+T0000080701F0100050F100002
+T00000F0300F000002
+T000012120000C00001B2000332000000000C0B410F81005
+T0000120300F0C0024
+T00001803000332009
+T00001B0303F000024
+T000024040004F000001
+T000015030001B200F
+E000008
 ```
 
-* A label starts in column 1. A line that starts with a blank has no label.
-* A line whose first non-blank character is `.` is a comment.
-* `C'...'` constants may contain blanks.
-* An instruction that takes no operand (RSUB, format 1, LTORG) treats the rest of the line as a comment.
-* Prefixes: `+` gives format 4 and `&` gives format 6. Format 5 (ADDK, SUBK) uses no prefix.
-* Numbers in operands are decimal, except the START operand, which is hexadecimal.
+## Team
 
-> **Verified against TESTFW.txt:** `input/TESTFW.txt` assembles to an object file that is
-> byte-for-byte identical to the instructor's `TESTFW_obj.txt` (kept in
-> `tests/expected/TESTFW_obj.txt` and checked by `tests/test_integration.py`).
-
-The opcode table is in `assembler/opcodes.txt`. It is the standard SIC/XE table without SIO,
-HIO and TIO, plus ADDK (F8) and SUBK (F9). To use the instructor's table, edit this file.
-
-## 6. Tests
-
-```bash
-python -m pytest              # all tests
-python -m pytest -v tests/test_formats.py
-```
-
-The expected values in the tests were derived by hand from the specification. Comments in
-the test files show the bit layouts. `tests/test_gui.py` drives the real GUI off-screen and is
-skipped when PySide6 is not installed.
-
-## 7. Project layout
-
-```
-main.py                     entry point (GUI / --cli)
-assembler/                  engine (no GUI dependency)
-  opcodes.txt, optab.py     the opcode table (OPTAB) and register numbers
-  parser.py                 splits a line into label / operation / operand / comment
-  statement.py              decides each line's format and size, checks operand errors
-  encoder.py                builds the bytes of formats 1-6 and WORD
-  rearrange.py              R1: moves the variables to the top
-  engine.py                 the one pass: LOCCTR, SYMTAB, LITTAB, forward references, literals
-  records.py                H/T/E records, when a T record is cut, the relocation mask
-  trace.py                  snapshot after every line (R7) and the text trace
-  errors.py                 the error types (R8)
-  pipeline.py               runs R1 then the engine, writes the output files
-gui/                        PySide6 interface (view_models.py is Qt-free and tested)
-tests/                      pytest suite
-samples/                    demonstration programs and their outputs
-input/                      put TESTFW.txt here
-output/                     generated TESTFW_student_*.txt
-report/Project_Report.md    project report
-```
-
-## 8. Known limitations
-
-* The instructor's opcode table was not supplied; `assembler/opcodes.txt` holds the standard
-  table without SIO/HIO/TIO plus ADDK/SUBK. TESTFW.txt (which uses LDA, STA, ADD, JEQ,
-  FLOAT, CLEAR, ADDK, RSUB) matches the expected output with it.
-* BASE, NOBASE, EQU, ORG, USE, CSECT and expressions are rejected, as the specification requires.
-* Early-delivery bonus: the deadline stated in the specification is 8 December 2026.
+Shrouq · Nour · Mariam · Jomana
