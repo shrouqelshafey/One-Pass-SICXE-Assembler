@@ -40,11 +40,11 @@ flowchart TD
     classDef mariam fill:#dbeafe,stroke:#2563eb
     classDef nour fill:#fde2d8,stroke:#ea580c
     classDef pair fill:#d1fae5,stroke:#1e3a5f,stroke-width:2px
-    classDef joumana fill:#e2e8f0,stroke:#1e3a5f
+    classDef jomana fill:#e2e8f0,stroke:#1e3a5f
     class PARSER,STMT,ENC mariam
     class RE,ERR nour
     class ENG pair
-    class PIPE,REC,TR joumana
+    class PIPE,REC,TR jomana
 ```
 
 ### Following one line through the code
@@ -65,7 +65,7 @@ When `DONE RSUB` is reached, the engine defines `DONE = 000024`, closes the T re
 |---|---|---|---|
 | **Mariam** | Reading lines and building the bytes | `optab.py`, `opcodes.txt`, `parser.py`, `statement.py`, `encoder.py` | R3 |
 | **Nour** | Rearrangement and errors | `rearrange.py`, `errors.py` | R1, R8 |
-| **Shrouq & Joumana** | The one-pass engine | `engine.py` | R2, R4, R5 |
+| **Shrouq** | The one-pass engine | `engine.py` | R2, R4, R5 |
 | **Joumana** | Records, mask, trace and GUI | `records.py`, `trace.py`, `pipeline.py`, `main.py`, `gui/` | R6, R7 |
 
 ### Mariam: reading lines and building the bytes
@@ -79,13 +79,13 @@ Runs before assembly and decides what counts as a mistake.
 - **`rearrange.py`** moves labeled RESW/RESB/BYTE/WORD-number definitions to just after START. Before each move it recomputes every address and checks that no format 3 instruction leaves the −2048..2047 range. `WORD <label>` never moves.
 - **`errors.py`** defines every error type. A bad line produces no code, but LOCCTR still moves forward.
 
-### Shrouq & Joumana: the one-pass engine
+### Shrouq: the one-pass engine
 The heart of the assembler.
 - **`engine.py`** reads the source once and keeps LOCCTR, SYMTAB and LITTAB.
 - **Forward references:** a label used before it's defined gets dummy zeros and joins that label's waiting list. When the label is defined, the open T record is closed and one correction record is written per waiting instruction, oldest first.
 - **Literal pools:** literals are placed at LTORG/END in order of first use, followed by their corrections.
 
-### Joumana: records, mask, trace and GUI
+### Jomana: records, mask, trace and GUI
 Everything that comes out.
 - **`records.py`** builds the H/T/E records and cuts a T record when:
   - memory is reserved (RESW/RESB);
@@ -150,4 +150,4 @@ E000008
 
 ## Team
 
-Shrouq · Nour · Mariam · Joumana
+Shrouq · Nour · Mariam · Jomana
