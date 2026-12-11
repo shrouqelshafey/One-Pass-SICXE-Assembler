@@ -84,11 +84,11 @@ flowchart TD
     ENG --> TRC["Trace file + GUI"]
 
     classDef mariam fill:#dbeafe,stroke:#2563eb
-    classDef nour fill:#fde2d8,stroke:#ea580c
+    classDef noor fill:#fde2d8,stroke:#ea580c
     classDef pair fill:#d1fae5,stroke:#1e3a5f,stroke-width:2px
     classDef jomana fill:#e2e8f0,stroke:#1e3a5f
     class PARSER,STMT,ENC mariam
-    class RE,ERR nour
+    class RE,ERR noor
     class ENG pair
     class PIPE,REC,TR jomana
 ```
@@ -110,7 +110,7 @@ When `DONE RSUB` is reached, the engine defines `DONE = 000024`, closes the T re
 | Member | Part | Files | Requirements |
 |---|---|---|---|
 | **Mariam** | Reading lines and building the bytes | `optab.py`, `opcodes.txt`, `parser.py`, `statement.py`, `encoder.py` | R3 |
-| **Nour** | Rearrangement and errors | `rearrange.py`, `errors.py` | R1, R8 |
+| **Noor** | Rearrangement and errors | `rearrange.py`, `errors.py` | R1, R8 |
 | **Shrouq** | The one-pass engine | `engine.py` | R2, R4, R5 |
 | **Joumana** | Records, mask, trace and GUI | `records.py`, `trace.py`, `pipeline.py`, `main.py`, `gui/` | R6, R7 |
 
@@ -120,7 +120,7 @@ Turns text into bytes.
 - **`statement.py`** decides the format from the prefix: none = 3, `+` = 4, `&` = 6, and ADDK/SUBK = 5. It also computes each statement's size and catches line-level errors, such as `#` in format 6 or a format 5 constant above 255.
 - **`encoder.py`** builds the exact bits of every format, including PC-relative displacements in 12-bit two's complement.
 
-### Nour: rearrangement and errors
+### Noor: rearrangement and errors
 Runs before assembly and decides what counts as a mistake.
 - **`rearrange.py`** moves labeled RESW/RESB/BYTE/WORD-number definitions to just after START. Before each move it recomputes every address and checks that no format 3 instruction leaves the −2048..2047 range. `WORD <label>` never moves.
 - **`errors.py`** defines every error type. A bad line produces no code, but LOCCTR still moves forward.
@@ -196,4 +196,4 @@ E000008
 
 ## Team
 
-Shrouq · Nour · Mariam · Jomana
+Shrouq · Noor · Mariam · Jomana
