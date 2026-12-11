@@ -1,0 +1,20 @@
+ERRS    START   0
+. R8 demonstration: every statement below except the last LDA has an error.
+DUP     WORD    1
+DUP     WORD    2
+        LDZ     X
+        LDA     A+1
+        ADDK    A,300
+        SUBK    PC,1
+        &LDA    DUP,X
+        &LDA    #1
+        &LDA    @DUP
+        %LDA    DUP
+        BYTE    X'ABC'
+        +FIX
+        &CLEAR  A
+        +ADDK   A,1
+        EQU     5
+        LDA     NOPE
+        LDA     DUP
+        END

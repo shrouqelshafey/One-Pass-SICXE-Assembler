@@ -1,0 +1,253 @@
+REARRANGEMENT REPORT (R1)
+
+DUP      line   3  000000            NOT MOVED: label is defined more than once; moving it would change which definition is the duplicate
+DUP      line   4  000003            NOT MOVED: label is defined more than once; moving it would change which definition is the duplicate
+
+Rearranged source: 20 lines
+
+==============================================================================
+LINE 1 (original line 1)   LOCCTR 000000 -> 000000
+  ERRS    START   0
+  Object code produced: (none)
+  SYMTAB:
+    (empty)
+  LITTAB:
+    (empty)
+  Records:
+    H ERRS   000000 000000
+==============================================================================
+LINE 2 (original line 2)   LOCCTR ------ -> 000000
+  . R8 demonstration: every statement below except the last LDA has an error.
+==============================================================================
+LINE 3 (original line 3)   LOCCTR 000000 -> 000003
+  DUP     WORD    1
+  Object code produced:
+    000000  000001     mask 000  WORD constant
+  SYMTAB:
+    DUP      000000  defined
+  LITTAB:
+    (empty)
+  Records:
+    H ERRS   000000 000000
+    T 000000 03 000 000001 <- OPEN
+==============================================================================
+LINE 4 (original line 4)   LOCCTR 000003 -> 000006
+  DUP     WORD    2
+  Object code produced: (none)
+  ** ERROR line 4: Duplicate label [DUP]: 'DUP' is already defined at 000000 (line 3)
+  SYMTAB:
+    DUP      000000  defined
+  LITTAB:
+    (empty)
+  Records:
+    H ERRS   000000 000000
+    T 000000 03 000 000001 <- OPEN
+==============================================================================
+LINE 5 (original line 5)   LOCCTR 000006 -> 000009
+          LDZ     X
+  Object code produced: (none)
+  ** ERROR line 5: Unknown instruction [LDZ]: 'LDZ' is not in the opcode table
+  SYMTAB:
+    DUP      000000  defined
+  LITTAB:
+    (empty)
+  Records:
+    H ERRS   000000 000000
+    T 000000 03 000 000001 <- OPEN
+==============================================================================
+LINE 6 (original line 6)   LOCCTR 000009 -> 00000C
+          LDA     A+1
+  Object code produced: (none)
+  ** ERROR line 6: Bad operand [A+1]: expressions are not supported ('A+1')
+  SYMTAB:
+    DUP      000000  defined
+  LITTAB:
+    (empty)
+  Records:
+    H ERRS   000000 000000
+    T 000000 03 000 000001 <- OPEN
+==============================================================================
+LINE 7 (original line 7)   LOCCTR 00000C -> 00000F
+          ADDK    A,300
+  Object code produced: (none)
+  ** ERROR line 7: Format 5 constant error [300]: constant 300 is outside 0..255
+  SYMTAB:
+    DUP      000000  defined
+  LITTAB:
+    (empty)
+  Records:
+    H ERRS   000000 000000
+    T 000000 03 000 000001 <- OPEN
+==============================================================================
+LINE 8 (original line 8)   LOCCTR 00000F -> 000012
+          SUBK    PC,1
+  Object code produced: (none)
+  ** ERROR line 8: Format 5 register error [PC]: register 'PC' is not allowed in format 5 (allowed: A, X, L, B, S, T)
+  SYMTAB:
+    DUP      000000  defined
+  LITTAB:
+    (empty)
+  Records:
+    H ERRS   000000 000000
+    T 000000 03 000 000001 <- OPEN
+==============================================================================
+LINE 9 (original line 9)   LOCCTR 000012 -> 000015
+          &LDA    DUP,X
+  Object code produced: (none)
+  ** ERROR line 9: Indexed addressing (,X) in format 6 [DUP,X]: format 6 has no x bit, so ,X is not allowed
+  SYMTAB:
+    DUP      000000  defined
+  LITTAB:
+    (empty)
+  Records:
+    H ERRS   000000 000000
+    T 000000 03 000 000001 <- OPEN
+==============================================================================
+LINE 10 (original line 10)   LOCCTR 000015 -> 000018
+          &LDA    #1
+  Object code produced: (none)
+  ** ERROR line 10: Immediate addressing (#) in format 6 [#1]: format 6 has no immediate addressing (#)
+  SYMTAB:
+    DUP      000000  defined
+  LITTAB:
+    (empty)
+  Records:
+    H ERRS   000000 000000
+    T 000000 03 000 000001 <- OPEN
+==============================================================================
+LINE 11 (original line 11)   LOCCTR 000018 -> 00001B
+          &LDA    @DUP
+  Object code produced: (none)
+  ** ERROR line 11: Indirect addressing (@) in format 6 [@DUP]: format 6 has no indirect addressing (@)
+  SYMTAB:
+    DUP      000000  defined
+  LITTAB:
+    (empty)
+  Records:
+    H ERRS   000000 000000
+    T 000000 03 000 000001 <- OPEN
+==============================================================================
+LINE 12 (original line 12)   LOCCTR 00001B -> 00001E
+          %LDA    DUP
+  Object code produced: (none)
+  ** ERROR line 12: Wrong prefix [%LDA]: '%' is not a valid prefix (use + for format 4 or & for format 6)
+  SYMTAB:
+    DUP      000000  defined
+  LITTAB:
+    (empty)
+  Records:
+    H ERRS   000000 000000
+    T 000000 03 000 000001 <- OPEN
+==============================================================================
+LINE 13 (original line 13)   LOCCTR 00001E -> 000020
+          BYTE    X'ABC'
+  Object code produced: (none)
+  ** ERROR line 13: Odd number of hex digits in X'...' [X'ABC']: X'ABC' has 3 hex digits (must be even)
+  SYMTAB:
+    DUP      000000  defined
+  LITTAB:
+    (empty)
+  Records:
+    H ERRS   000000 000000
+    T 000000 03 000 000001 <- OPEN
+==============================================================================
+LINE 14 (original line 14)   LOCCTR 000020 -> 000021
+          +FIX
+  Object code produced: (none)
+  ** ERROR line 14: Prefix on a format 1 instruction [+FIX]: format 1 instruction FIX cannot have the prefix '+'
+  SYMTAB:
+    DUP      000000  defined
+  LITTAB:
+    (empty)
+  Records:
+    H ERRS   000000 000000
+    T 000000 03 000 000001 <- OPEN
+==============================================================================
+LINE 15 (original line 15)   LOCCTR 000021 -> 000023
+          &CLEAR  A
+  Object code produced: (none)
+  ** ERROR line 15: Prefix on a format 2 instruction [&CLEAR]: format 2 instruction CLEAR cannot have the prefix '&'
+  SYMTAB:
+    DUP      000000  defined
+  LITTAB:
+    (empty)
+  Records:
+    H ERRS   000000 000000
+    T 000000 03 000 000001 <- OPEN
+==============================================================================
+LINE 16 (original line 16)   LOCCTR 000023 -> 000026
+          +ADDK   A,1
+  Object code produced: (none)
+  ** ERROR line 16: Prefix on a format 5 instruction [+ADDK]: format 5 instruction ADDK cannot have the prefix '+'
+  SYMTAB:
+    DUP      000000  defined
+  LITTAB:
+    (empty)
+  Records:
+    H ERRS   000000 000000
+    T 000000 03 000 000001 <- OPEN
+==============================================================================
+LINE 17 (original line 17)   LOCCTR 000026 -> 000026
+          EQU     5
+  Object code produced: (none)
+  ** ERROR line 17: Unsupported directive [EQU]: EQU is not supported by this assembler
+  SYMTAB:
+    DUP      000000  defined
+  LITTAB:
+    (empty)
+  Records:
+    H ERRS   000000 000000
+    T 000000 03 000 000001 <- OPEN
+==============================================================================
+LINE 18 (original line 18)   LOCCTR 000026 -> 000029
+          LDA     NOPE
+  Object code produced:
+    000026  032000     mask 000  format 3 LDA
+  SYMTAB:
+    DUP      000000  defined
+    NOPE     ------  UNDEFINED
+        pending: line 18 @000026 (F3: LDA NOPE)
+  LITTAB:
+    (empty)
+  Records:
+    H ERRS   000000 000000
+    T 000000 03 000 000001
+    T 000026 03 000 032000 <- OPEN
+==============================================================================
+LINE 19 (original line 19)   LOCCTR 000029 -> 00002C
+          LDA     DUP
+  Object code produced:
+    000029  032FD4     mask 000  format 3 LDA
+  SYMTAB:
+    DUP      000000  defined
+    NOPE     ------  UNDEFINED
+        pending: line 18 @000026 (F3: LDA NOPE)
+  LITTAB:
+    (empty)
+  Records:
+    H ERRS   000000 000000
+    T 000000 03 000 000001
+    T 000026 06 000 032000 032FD4 <- OPEN
+==============================================================================
+LINE 20 (original line 20)   LOCCTR 00002C -> 00002C
+          END
+  Object code produced: (none)
+  ** ERROR line 18: Undefined symbol at END [NOPE]: 'NOPE' is never defined; referenced at line 18 @000026 (F3: LDA NOPE)
+  SYMTAB:
+    DUP      000000  defined
+    NOPE     ------  UNDEFINED
+        pending: line 18 @000026 (F3: LDA NOPE)
+  LITTAB:
+    (empty)
+  Records:
+    H ERRS   000000 00002C
+    T 000000 03 000 000001
+    T 000026 06 000 032000 032FD4
+    E 000009
+==============================================================================
+FINAL OBJECT PROGRAM
+H ERRS   000000 00002C
+T 000000 03 000 000001
+T 000026 06 000 032000 032FD4
+E 000009
+

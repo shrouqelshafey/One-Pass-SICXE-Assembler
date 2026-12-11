@@ -1,0 +1,71 @@
+# Opcode table for the modified SIC/XE machine.
+#
+# Source: standard SIC/XE instruction set (Beck, "System Software", Appendix A)
+# WITHOUT SIO, HIO, TIO, PLUS the new format 5 instructions ADDK and SUBK,
+# as stated in section 2 of the project specification.
+# STATUS: to be validated against the opcode table supplied with the project.
+#
+# Columns: MNEMONIC  OPCODE(hex)  FORMAT  OPERANDS
+#   FORMAT   1 | 2 | 34 (usable as format 3, 4 and 6) | 5
+#   OPERANDS for format 2:  R1R2 (r1,r2)  R1 (r1)  R1N (r1,n)  N (n)
+#            for format 34: M (one memory operand)  NONE (no operand, e.g. RSUB)
+#            for format 5:  RK (register,constant)
+#            for format 1:  NONE
+ADD     18  34  M
+ADDF    58  34  M
+ADDK    F8  5   RK
+ADDR    90  2   R1R2
+AND     40  34  M
+CLEAR   B4  2   R1
+COMP    28  34  M
+COMPF   88  34  M
+COMPR   A0  2   R1R2
+DIV     24  34  M
+DIVF    64  34  M
+DIVR    9C  2   R1R2
+FIX     C4  1   NONE
+FLOAT   C0  1   NONE
+J       3C  34  M
+JEQ     30  34  M
+JGT     34  34  M
+JLT     38  34  M
+JSUB    48  34  M
+LDA     00  34  M
+LDB     68  34  M
+LDCH    50  34  M
+LDF     70  34  M
+LDL     08  34  M
+LDS     6C  34  M
+LDT     74  34  M
+LDX     04  34  M
+LPS     D0  34  M
+MUL     20  34  M
+MULF    60  34  M
+MULR    98  2   R1R2
+NORM    C8  1   NONE
+OR      44  34  M
+RD      D8  34  M
+RMO     AC  2   R1R2
+RSUB    4C  34  NONE
+SHIFTL  A4  2   R1N
+SHIFTR  A8  2   R1N
+SSK     EC  34  M
+STA     0C  34  M
+STB     78  34  M
+STCH    54  34  M
+STF     80  34  M
+STI     D4  34  M
+STL     14  34  M
+STS     7C  34  M
+STSW    E8  34  M
+STT     84  34  M
+STX     10  34  M
+SUB     1C  34  M
+SUBF    5C  34  M
+SUBK    F9  5   RK
+SUBR    94  2   R1R2
+SVC     B0  2   N
+TD      E0  34  M
+TIX     2C  34  M
+TIXR    B8  2   R1
+WD      DC  34  M

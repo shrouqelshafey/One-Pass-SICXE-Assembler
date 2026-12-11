@@ -1,0 +1,11 @@
+BLOCK   START   0
+SMALL   RESW    1
+. R1 demonstration: SMALL moves, BIG and VAR cannot move without pushing a
+. format 3 reference out of the -2048..2047 PC-relative range.
+FIRST   STA     SMALL
+        J       FIRST
+BIG     RESB    3000
+        LDA     VAR
+        CLEAR   X
+VAR     WORD    5
+        END     FIRST

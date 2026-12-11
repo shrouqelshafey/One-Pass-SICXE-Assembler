@@ -1,0 +1,153 @@
+REARRANGEMENT REPORT (R1)
+
+SMALL    line   6  000006 -> 000000  MOVED (moved to just after START)
+BIG      line   7  000009            NOT MOVED: prevented by line 4 'FIRST STA SMALL': moving BIG would put SMALL out of range - PC-relative displacement to SMALL would become -3006 (was 3; range -2048..2047)
+VAR      line  10  000BC6            NOT MOVED: prevented by line 8 'LDA VAR': moving VAR would put it out of range - PC-relative displacement to VAR would become -3012 (was 2; range -2048..2047)
+
+Rearranged source: 11 lines
+
+==============================================================================
+LINE 1 (original line 1)   LOCCTR 000000 -> 000000
+  BLOCK   START   0
+  Object code produced: (none)
+  SYMTAB:
+    (empty)
+  LITTAB:
+    (empty)
+  Records:
+    H BLOCK  000000 000000
+==============================================================================
+LINE 2 (original line 6)   LOCCTR 000000 -> 000003
+  SMALL   RESW    1
+  Object code produced: (none)
+  SYMTAB:
+    SMALL    000000  defined
+  LITTAB:
+    (empty)
+  Records:
+    H BLOCK  000000 000000
+==============================================================================
+LINE 3 (original line 2)   LOCCTR ------ -> 000003
+  . R1 demonstration: SMALL moves, BIG and VAR cannot move without pushing a
+==============================================================================
+LINE 4 (original line 3)   LOCCTR ------ -> 000003
+  . format 3 reference out of the -2048..2047 PC-relative range.
+==============================================================================
+LINE 5 (original line 4)   LOCCTR 000003 -> 000006
+  FIRST   STA     SMALL
+  Object code produced:
+    000003  0F2FFA     mask 000  format 3 STA
+  SYMTAB:
+    SMALL    000000  defined
+    FIRST    000003  defined
+  LITTAB:
+    (empty)
+  Records:
+    H BLOCK  000000 000000
+    T 000003 03 000 0F2FFA <- OPEN
+==============================================================================
+LINE 6 (original line 5)   LOCCTR 000006 -> 000009
+          J       FIRST
+  Object code produced:
+    000006  3F2FFA     mask 000  format 3 J
+  SYMTAB:
+    SMALL    000000  defined
+    FIRST    000003  defined
+  LITTAB:
+    (empty)
+  Records:
+    H BLOCK  000000 000000
+    T 000003 06 000 0F2FFA 3F2FFA <- OPEN
+==============================================================================
+LINE 7 (original line 7)   LOCCTR 000009 -> 000BC1
+  BIG     RESB    3000
+  Object code produced: (none)
+  SYMTAB:
+    SMALL    000000  defined
+    FIRST    000003  defined
+    BIG      000009  defined
+  LITTAB:
+    (empty)
+  Records:
+    H BLOCK  000000 000000
+    T 000003 06 000 0F2FFA 3F2FFA
+==============================================================================
+LINE 8 (original line 8)   LOCCTR 000BC1 -> 000BC4
+          LDA     VAR
+  Object code produced:
+    000BC1  032000     mask 000  format 3 LDA
+  SYMTAB:
+    SMALL    000000  defined
+    FIRST    000003  defined
+    BIG      000009  defined
+    VAR      ------  UNDEFINED
+        pending: line 8 @000BC1 (F3: LDA VAR)
+  LITTAB:
+    (empty)
+  Records:
+    H BLOCK  000000 000000
+    T 000003 06 000 0F2FFA 3F2FFA
+    T 000BC1 03 000 032000 <- OPEN
+==============================================================================
+LINE 9 (original line 9)   LOCCTR 000BC4 -> 000BC6
+          CLEAR   X
+  Object code produced:
+    000BC4  B410       mask 000  format 2 CLEAR
+  SYMTAB:
+    SMALL    000000  defined
+    FIRST    000003  defined
+    BIG      000009  defined
+    VAR      ------  UNDEFINED
+        pending: line 8 @000BC1 (F3: LDA VAR)
+  LITTAB:
+    (empty)
+  Records:
+    H BLOCK  000000 000000
+    T 000003 06 000 0F2FFA 3F2FFA
+    T 000BC1 05 000 032000 B410 <- OPEN
+==============================================================================
+LINE 10 (original line 10)   LOCCTR 000BC6 -> 000BC9
+  VAR     WORD    5
+  Object code produced:
+    000BC1  032002     mask 000  correction for line 8 (VAR)
+    000BC6  000005     mask 000  WORD constant
+  SYMTAB:
+    SMALL    000000  defined
+    FIRST    000003  defined
+    BIG      000009  defined
+    VAR      000BC6  defined
+  LITTAB:
+    (empty)
+  Records:
+    H BLOCK  000000 000000
+    T 000003 06 000 0F2FFA 3F2FFA
+    T 000BC1 05 000 032000 B410
+    T 000BC1 03 000 032002 (correction)
+    T 000BC6 03 000 000005 <- OPEN
+==============================================================================
+LINE 11 (original line 11)   LOCCTR 000BC9 -> 000BC9
+          END     FIRST
+  Object code produced: (none)
+  SYMTAB:
+    SMALL    000000  defined
+    FIRST    000003  defined
+    BIG      000009  defined
+    VAR      000BC6  defined
+  LITTAB:
+    (empty)
+  Records:
+    H BLOCK  000000 000BC9
+    T 000003 06 000 0F2FFA 3F2FFA
+    T 000BC1 05 000 032000 B410
+    T 000BC1 03 000 032002 (correction)
+    T 000BC6 03 000 000005
+    E 000003
+==============================================================================
+FINAL OBJECT PROGRAM
+H BLOCK  000000 000BC9
+T 000003 06 000 0F2FFA 3F2FFA
+T 000BC1 05 000 032000 B410
+T 000BC1 03 000 032002
+T 000BC6 03 000 000005
+E 000003
+

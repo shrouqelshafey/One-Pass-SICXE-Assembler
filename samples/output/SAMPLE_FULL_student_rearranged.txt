@@ -1,0 +1,29 @@
+SAMPLE  START   1000
+COUNT   WORD    3
+BUFFER  RESB    16
+RESULT  RESW    1
+TABLE   RESW    2
+MSG     BYTE    C'OK'
+. Demonstration program (NOT the instructor's TESTFW.txt): every format,
+. literals, LTORG, forward references and data definitions to rearrange.
+FIRST   LDA     #0          clear A
+        +JSUB   SUBR        format 4, forward reference
+        LDX     #0
+LOOP    LDCH    BUFFER,X    indexed, PC-relative
+        ADDK    X,1         format 5
+        COMPR   X,T         format 2
+        JLT     LOOP
+        &STA    RESULT      format 6
+        LDA     =C'EOF'     literal
+        J       DONE        forward reference
+PTR     WORD    COUNT       WORD with a label: never moved
+        LTORG
+SUBR    LDT     #16
+        SUBK    T,2         format 5
+        CLEAR   A
+        LDB     =X'0A'
+        +STA    TABLE
+        RSUB
+DONE    STA     COUNT
+        FIX                 format 1
+        END     FIRST
