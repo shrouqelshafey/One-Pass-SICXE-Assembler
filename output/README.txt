@@ -1,14 +1,40 @@
-Generated files are written here:
+## How to build and run
 
-    TESTFW_student_obj.txt          object program (H, T, E records)
-    TESTFW_student_rearranged.txt   rearranged source (R1)
-    TESTFW_student_trace.txt        optional text trace (only with --trace;
-                                    the GUI is the primary trace viewer)
+### 1. Requirements
+- Python 3.12 (recommended)
+- PySide6 (for the GUI) and pytest (for the tests), both listed in `requirements.txt`
 
-Create them with:
+### 2. Get the code
+```bash
+git clone https://github.com/shrouqelshafey/One-Pass-SICXE-Assembler.git
+cd One-Pass-SICXE-Assembler
+```
 
-    python main.py --cli input/TESTFW.txt
+### 3. Install the requirements
+```bash
+pip install -r requirements.txt
+```
+> Using Anaconda? Make a clean environment first to avoid Qt DLL errors:
+> `conda create -n sicxe python=3.12` then `conda activate sicxe`
 
-or from the GUI: open input/TESTFW.txt, press F5, then "Export outputs...".
+There is nothing to compile. Python runs the source files directly.
 
-Outputs of the bundled demonstration programs are in samples/output/.
+### 4. Run the assembler
+| What you want | Command |
+|---|---|
+| Open the GUI | `python main.py input/TESTFW.txt` |
+| Show the results in the terminal | `python main.py --cli input/TESTFW.txt` |
+| Also write the trace file | `python main.py --cli input/TESTFW.txt --trace` |
+| Write the outputs to another folder | `python main.py --cli input/TESTFW.txt -o my_output` |
+
+In the GUI: open a source file, press **F5** to assemble, then use **Export outputs...** to save the files.
+
+### 5. Output files (in `output/`)
+- `TESTFW_student_obj.txt`: object program (H, T, E records)
+- `TESTFW_student_rearranged.txt`: rearranged source (R1)
+- `TESTFW_student_trace.txt`: text trace (only with `--trace`)
+
+### 6. Run the tests
+```bash
+python -m pytest
+```
