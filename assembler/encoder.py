@@ -1,7 +1,7 @@
 """
-encoder.py - build the bytes of each instruction format (requirement R3).
+encoder.py - build the bytes of each instruction format 
 
-Bit layouts (from the project PDF):
+Bit layouts 
 
   Format 1:  opcode(8)                                   1 byte
   Format 2:  opcode(8) r1(4) r2(4)                       2 bytes
@@ -10,11 +10,7 @@ Bit layouts (from the project PDF):
   Format 5:  opcode(8) register(4) 0000  constant(8)     3 bytes   (ADDK, SUBK)
   Format 6:  opcode(6) 00  address(16)                   3 bytes   (&LDA ...)
 
-Examples from TESTFW:
-  LDA #5       -> 01 00 05     (opcode 00, n=0 i=1, disp 5)
-  +STA RESULT  -> 0F 10 00 02  (opcode 0C + n=1 i=1, e=1, address 00002)
-  ADDK X,5     -> F8 10 05
-  &LDA RESULT  -> 00 00 02
+
 
 Every function returns (bytes, relocation) where "relocation" is how many
 hex digits at the END of the item hold an address the loader must fix:
@@ -29,7 +25,7 @@ RELOC_FORMAT4 = 5
 RELOC_FORMAT6 = 4
 RELOC_WORD = 6
 
-
+# Determines the n and i bits based on the addressing mode.
 def ni_bits(mode):
     """n and i bits. Format 3/4 never use n=i=0 (that combination means format 6)."""
     if mode == "immediate":   # #
@@ -38,21 +34,20 @@ def ni_bits(mode):
         return 1, 0
     return 1, 1               # simple
 
-
+# Encodes a Format 1 instruction into 1 byte.
 def format1(opcode):
     return bytes([opcode]), 0
 
-
+# Encodes a Format 2 instruction using the opcode and two register numbers.
 def format2(opcode, r1, r2):
     return bytes([opcode, (r1 << 4) | r2]), 0
 
-
+# Encodes a Format 5 instruction using the opcode, register, and constant.
 def format5(opcode, register, constant):
     return bytes([opcode, register << 4, constant]), 0
 
-
+# Calculates the PC-relative displacement and checks if it fits the allowed range
 def pc_relative(target_address, instruction_address):
-    """Format 3 displacement: target - PC, where PC = address of the next instruction."""
     disp = target_address - (instruction_address + 3)
     if disp < -2048 or disp > 2047:
         raise BadStatement(ErrorKind.F3_RANGE, f"PC-relative displacement {disp} to "
@@ -60,16 +55,8 @@ def pc_relative(target_address, instruction_address):
                            f"{target_address:06X}")
     return disp
 
-
+# Encodes a Format 3 instruction by setting the addressing bits and 12-bit displacement.
 def format3(opcode, mode, indexed, address, what, value=0):
-    """
-    'what' says what goes in the 12-bit disp field:
-      "dummy"   -> forward reference: zeros, with p = 1
-      "address" -> a known label/literal address: PC-relative (p = 1)
-      "number"  -> a constant (#5) or direct address: b = p = 0
-      "none"    -> no operand (RSUB)
-    BASE is not supported in this project, so b is always 0.
-    """
     n, i = ni_bits(mode)
     x = 1 if indexed else 0
     p = 0
@@ -89,9 +76,8 @@ def format3(opcode, mode, indexed, address, what, value=0):
     byte3 = disp & 0xFF
     return bytes([byte1, byte2, byte3]), 0
 
-
+# Encodes a Format 4 instruction using a 20-bit address and determines if relocation is needed.
 def format4(opcode, mode, indexed, what, value=0):
-    """20-bit address, e = 1. Only a real label/literal address needs relocation."""
     n, i = ni_bits(mode)
     x = 1 if indexed else 0
     if what not in ("number", "address"):
@@ -103,7 +89,7 @@ def format4(opcode, mode, indexed, what, value=0):
     relocation = RELOC_FORMAT4 if what == "address" else 0
     return bytes([byte1, byte2, (value >> 8) & 0xFF, value & 0xFF]), relocation
 
-
+# Encodes a Format 6 instruction using a 16-bit address and determines if relocation is needed.
 def format6(opcode, what, value=0):
     """n = i = 0 and a 16-bit address (0000..FFFF)."""
     if what not in ("number", "address"):
@@ -113,7 +99,7 @@ def format6(opcode, what, value=0):
     relocation = RELOC_FORMAT6 if what == "address" else 0
     return bytes([opcode & 0xFC, value >> 8, value & 0xFF]), relocation
 
-
+# Selects the correct encoding function for Format 3, 4, or 6.
 def memory_instruction(fmt, opcode, mode, indexed, address, what, value=0):
     """Encode a format 3, 4 or 6 instruction (used the first time AND for corrections)."""
     if fmt == 3:
@@ -122,7 +108,6 @@ def memory_instruction(fmt, opcode, mode, indexed, address, what, value=0):
         return format4(opcode, mode, indexed, what, value)
     return format6(opcode, what, value)
 
-
+# Converts a WORD value into 3 bytes using 24-bit representation.
 def word(value):
-    """WORD: 3 bytes, negative numbers in 24-bit two's complement."""
     return (value & 0xFFFFFF).to_bytes(3, "big")
