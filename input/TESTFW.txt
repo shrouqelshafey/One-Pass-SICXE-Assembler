@@ -6,7 +6,7 @@ FIRST   LDA     #5
         +STA    RESULT
         &LDA    RESULT
         &STA    DONE
-        ADD     =X'01' 
+        ADD     =X'01'
         JEQ     DONE
 PTR2    WORD    DONE
         FLOAT

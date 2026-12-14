@@ -1,5 +1,4 @@
-"""Error panel (R8): every diagnostic with line, type, item, message and effect."""
-
+#It does not detect errors. It only displays them
 from __future__ import annotations
 
 from PySide6.QtCore import Signal
@@ -20,7 +19,7 @@ class ErrorView(QWidget):
         bar = QHBoxLayout()
         self.error_badge = Badge("0 errors", "ok")
         self.warning_badge = Badge("0 warnings", "ok")
-        hint = QLabel("Double-click a row to open that line in the execution trace.")
+        hint = QLabel("Double-click a row to open that line in the execution trace.") #Displays a small instruction
         hint.setObjectName("dim")
         bar.addWidget(self.error_badge)
         bar.addWidget(self.warning_badge)
@@ -31,12 +30,12 @@ class ErrorView(QWidget):
         self.table.cellDoubleClicked.connect(self._activated)
         layout.addWidget(self.table, 1)
 
-    def set_errors(self, errors) -> None:
+    def set_errors(self, errors) -> None: #This function receives the errors and warnings and displays them
         self.errors = list(errors)
         self.table.set_rows(error_rows(self.errors))
-        n_errors = sum(1 for e in errors if not e.warning)
+        n_errors = sum(1 for e in errors if not e.warning) #calc the no. of errors and warnings
         n_warnings = len(errors) - n_errors
-        self.error_badge.set_status(f"{n_errors} error{'s' * (n_errors != 1)}",
+        self.error_badge.set_status(f"{n_errors} error{'s' * (n_errors != 1)}", #Updating the badges
                                     "error" if n_errors else "ok")
         self.warning_badge.set_status(f"{n_warnings} warning{'s' * (n_warnings != 1)}",
                                       "warn" if n_warnings else "ok")

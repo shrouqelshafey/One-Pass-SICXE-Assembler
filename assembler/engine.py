@@ -26,6 +26,7 @@ Literals (=X'01') work the same way: the first use is a forward reference,
 and LTORG / END places the literal pool and writes the corrections.
 
 Tables used (R2):
+
     LOCCTR  - address of the current statement
     SYMTAB  - dictionary: label name -> Symbol
     LITTAB  - dictionary: literal text -> Literal  (dictionaries keep insertion
