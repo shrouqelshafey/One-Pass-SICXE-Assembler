@@ -88,7 +88,8 @@ class Literal:               #one LITTAB entry
 #address, text of the source line, obj code produced and whether this line has an error or not
 
 @dataclass
-class ListingRow:           
+class ListingRow:  
+    line_no: int           
     original_line_no: int
     address: int
     source: str

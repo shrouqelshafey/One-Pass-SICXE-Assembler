@@ -46,6 +46,7 @@ class Produced:  #It tells us what object code was generated, where it was gener
     address: int
     hex: str
     role: str               #what it represents(instr,data,literal)
+    description: str        # <-- put this line back (before mask)
     mask: str = "000"     #default mask is 000, but it can be changed if needed
 
 
