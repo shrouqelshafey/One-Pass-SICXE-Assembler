@@ -1,14 +1,14 @@
 """
-statement.py - look at one parsed line and decide:
-    * what it is (instruction / directive / unknown)
-    * its FORMAT (1 to 6) and its SIZE in bytes
-    * any error we can see from the line alone (bad prefix, bad operand, ...)
+    look at one parsed line and decide:
+     what it is (instruction / directive / unknown)
+     its FORMAT (1 to 6) and its SIZE in bytes
+     any error we can see from the line alone (bad prefix, bad operand, ...)
 
 Errors that need addresses (format 3 out of range, undefined symbols) are found
-later by the engine. This file is used by BOTH the rearrangement (R1) and the
+later by the engine. This file is used by BOTH the rearrangement and the
 engine, so the two always agree on the size of every statement.
 
-Important rule (R8): even when a line has an error we still compute its size,
+ Even when a line has an error we still compute its size,
 because LOCCTR must move forward by the size the line WOULD have had.
 
 How the format is chosen:
@@ -309,7 +309,7 @@ def check_directive(st, line):
     # LTORG has no operand
 
 
-# ========================================================================== constants
+# constants
 
 def split_constant(text):
     """C'EOF' -> ('C', 'EOF')    X'F1' -> ('X', 'F1')"""

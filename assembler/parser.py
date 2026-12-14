@@ -1,5 +1,5 @@
 """
-parser.py - split one source line into its fields.
+Splits one source line into its fields
 
 A SIC/XE line looks like this (fields separated by spaces or tabs):
 
@@ -22,18 +22,17 @@ from .optab import OPTAB, is_keyword
 
 PREFIXES = "+&#@$*%!^~"   # characters that can appear before an operation
 
-
 @dataclass
 class Line:
-    line_no: int              # line number in the file being read
+    line_no: int              
     raw: str                  # the line exactly as written
-    label: str = None
+    label: str = None         # the label if exists
     prefix: str = ""          # "+" for format 4, "&" for format 6 (anything else is an error)
-    op: str = None            # operation in upper case, without the prefix
-    operand: str = None
-    comment: str = ""
+    op: str = None            # operation without the prefix
+    operand: str = None       # the operand if exists
+    comment: str = ""         # any comment after the instruction (or the whole line if it's a comment line)
     is_comment: bool = False  # the whole line is a comment
-    is_blank: bool = False
+    is_blank: bool = False    # the line is empty (no label, no operation, no comment)
     origin_line_no: int = None  # line number in the ORIGINAL source (set after R1)
 
     @property
@@ -70,9 +69,8 @@ def split_words(text):
         words.append((text[start:i], start))
     return words
 
-
+#Separate the prefix from the operation
 def split_prefix(word):
-    """'+LDA' -> ('+', 'LDA')"""
     i = 0
     while i < len(word) and word[i] in PREFIXES:
         i += 1
@@ -90,25 +88,29 @@ def parse_line(line_no, text):
     text = text.rstrip("\r\n")
     stripped = text.strip()
 
-    # Empty line or comment line
-    if not stripped:
+   #if empty line or comment 
+    if not stripped:   #(because "" is False)
         return Line(line_no, text, is_blank=True)
-    if stripped.startswith("."):
+    if stripped.startswith("."): 
         return Line(line_no, text, comment=stripped, is_comment=True)
 
     words = split_words(text)
 
-    # Does the line have a label? Yes if it starts in column 1 ...
+    # Check whether the line starts in column 1 (without spaces or tabs)
+    # If yes, initially assume that the first word is a label
+    # Check whether the first word is actually an instruction or directive
+    # If there is only one word, or the second word is not a keyword,
+    # treat the first word as the operation, not as a label
+
     has_label = text[0] not in " \t"
-    # ... unless the first word is clearly the operation (e.g. "RSUB" typed in column 1).
     if has_label and is_keyword(split_prefix(words[0][0])[1]):
         if len(words) == 1 or not is_keyword(split_prefix(words[1][0])[1]):
             has_label = False
-
+    #Identify the label and Store the remaining words.
     label = words[0][0] if has_label else None
     rest = words[1:] if has_label else words
     if not rest:
-        return Line(line_no, text, label=label)   # a label alone: reported later
+        return Line(line_no, text, label=label)  
 
     prefix, op = split_prefix(rest[0][0])
     op = op.upper()

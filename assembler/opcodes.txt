@@ -1,16 +1,12 @@
 # Opcode table for the modified SIC/XE machine.
-#
-# Source: standard SIC/XE instruction set (Beck, "System Software", Appendix A)
-# WITHOUT SIO, HIO, TIO, PLUS the new format 5 instructions ADDK and SUBK,
-# as stated in section 2 of the project specification.
-# STATUS: to be validated against the opcode table supplied with the project.
-#
-# Columns: MNEMONIC  OPCODE(hex)  FORMAT  OPERANDS
-#   FORMAT   1 | 2 | 34 (usable as format 3, 4 and 6) | 5
-#   OPERANDS for format 2:  R1R2 (r1,r2)  R1 (r1)  R1N (r1,n)  N (n)
-#            for format 34: M (one memory operand)  NONE (no operand, e.g. RSUB)
-#            for format 5:  RK (register,constant)
-#            for format 1:  NONE
+# Standard SIC/XE instruction set
+# WITHOUT SIO, HIO, TIO, plus the new format 5 instructions ADDK and SUBK.
+# Columns: MNEMONIC | OPCODE(hex) | FORMAT | OPERANDS
+# FORMAT: 1 | 2 | 34 (usable as formats 3, 4 and 6) | 5
+# OPERANDS for format 1: NONE
+#          for format 2: R1R2 (r1,r2) R1 (r1) R1N (r1,n) N (n)
+#          for format 34: M (one memory operand) NONE (no operand, e.g. RSUB)
+#          for format 5: RK (register, constant)
 ADD     18  34  M
 ADDF    58  34  M
 ADDK    F8  5   RK
