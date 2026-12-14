@@ -1,7 +1,5 @@
-"""
-pipeline.py - runs the whole thing (used by the command line AND the GUI):
-
-    original source --(R1 rearrange)--> rearranged source --(one pass)--> object program + trace
+""" the role of the pipeline file is to take the original code and rearrenge it. 
+ then convert the rearranged code into machine code, check if there are errors, and save the results in files
 """
 
 import sys
@@ -12,22 +10,24 @@ from .rearrange import rearrange
 from .trace import render_trace
 
 
-@dataclass
+@dataclass #this class stores the assembly of the entire assembly process
 class PipelineResult:
-    source_name: str
-    source_text: str
-    rearrangement: object     # rearrange.RearrangementResult
-    assembly: object          # engine.AssemblyResult
+    source_name: str #the name of the original file.
+    source_text: str #the original code text.
+    rearrangement: object     # result after rearranging the code.
+    assembly: object          # converted machine code after assembling the rearranged code.
 
 
-def run_pipeline(source_text, source_name="SOURCE"):
-    rearranged = rearrange(source_text)
+def run_pipeline(source_text, source_name="SOURCE"): #The function takes the original code and 
+ #sends it to rearrange().
+ #The rearrangement function organizes the code and gives us a new version.
+    rearranged = rearrange(source_text) 
     assembly = Assembler().assemble(rearranged.rearranged_text, rearranged.origin_line_numbers)
     return PipelineResult(source_name, source_text, rearranged, assembly)
 
 
 def print_diagnostics(result, stream=None):
-    """R8: print every error with its line number on the console."""
+    #prints the errors
     stream = stream or sys.stdout
     for error in result.assembly.errors:
         print(error.text(), file=stream)
@@ -35,7 +35,6 @@ def print_diagnostics(result, stream=None):
 
 
 def write_outputs(result, out_dir, stem, spaced=False, include_trace=False):
-    """Write <stem>_student_obj.txt, <stem>_student_rearranged.txt (and the trace if asked)."""
     out_dir.mkdir(parents=True, exist_ok=True)
     paths = {
         "object": out_dir / f"{stem}_student_obj.txt",
@@ -47,3 +46,7 @@ def write_outputs(result, out_dir, stem, spaced=False, include_trace=False):
         paths["trace"] = out_dir / f"{stem}_student_trace.txt"
         paths["trace"].write_text(render_trace(result), encoding="utf-8")
     return paths
+# this function saves the assembler's results into files. 
+# it saves the object program and rearranged source code,
+# and saves the trace file. 
+# finally, it returns the locations of these files."

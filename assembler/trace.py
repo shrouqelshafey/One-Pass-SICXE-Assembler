@@ -1,14 +1,8 @@
 """
-trace.py - the trace (requirement R7).
-
-After EVERY line the engine saves a "snapshot": a copy of everything at that
-moment (LOCCTR, the code produced, SYMTAB, LITTAB and all records so far).
-The GUI shows these snapshots one by one, and render_trace() writes the same
-information as a text file.
-
-We save copies (not the live tables), so going back to an old line in the GUI
-shows the tables exactly as they were then. The classes are "frozen", which
-means a snapshot cannot be changed after it is saved.
+This file is responsible
+ for recording and displaying what happens during the assembly process, 
+ step by step. So it takes information from the assembler each line and saves a snapshot 
+ of the current state of the assembler.
 """
 
 from dataclasses import dataclass
@@ -17,47 +11,54 @@ from .records import header_text, end_text
 
 
 @dataclass(frozen=True)
-class SymbolRow:            # one SYMTAB entry, as it was at that line
+class SymbolRow:  # this class takes one symbol and saves its information 
     name: str
     address: int
     defined: bool
-    pending: tuple          # descriptions of the forward references still waiting
+    pending: tuple # Stores references that are still waiting for this symbol to be defined.
 
 
 @dataclass(frozen=True)
-class LiteralRow:           # one LITTAB entry
+class LiteralRow: # This class stores information about one literal in the Literal Table (LITTAB).
     text: str
     length: int
     value_hex: str
     address: int
-    placed: bool
+    placed: bool #Tells us whether it has been assigned a place in memory or not yet
     pending: tuple
 
 
 @dataclass(frozen=True)
-class RecordRow:            # one H / T / E record
-    kind: str               # "H", "T" or "E"
+class RecordRow:     # this class is responsible for storing information about each record
+    kind: str             
     text: str
     start: int = None
     length: int = None
     mask: str = ""
     object_code: str = ""
-    is_correction: bool = False
-    is_open: bool = False   # the T record still being filled
+    is_correction: bool = False  #whether this record is a correction record or not
+    is_open: bool = False   #the T record is still open for more object codes to be added 
     note: str = ""
 
 
 @dataclass(frozen=True)
-class Produced:             # bytes written while processing a line
+class Produced:  #It tells us what object code was generated, where it was generated, and what it represents.
     address: int
     hex: str
-    role: str               # "code", "data", "literal" or "correction"
-    description: str
-    mask: str = "000"
+    role: str               #what it represents(instr,data,literal)
+    mask: str = "000"     #default mask is 000, but it can be changed if needed
 
 
 @dataclass(frozen=True)
-class Snapshot:
+class Snapshot:#A Snapshot is like taking a picture of the assembler's 
+                    # situation after processing one line of code.
+                    #we know from this snapshot:
+# What was the LOCCTR before and after this line?
+# What object code was generated?
+# What symbols are currently in SYMTAB?
+# What literals are currently in LITTAB?
+# What records have been created?
+# Did any errors happen?
     step: int
     line_no: int
     original_line_no: int
@@ -66,28 +67,30 @@ class Snapshot:
     address: int            # LOCCTR when the line was read
     locctr_after: int       # LOCCTR after the line
     produced: tuple
-    events: tuple           # what happened, in words ("Defined DONE = 000024", ...)
+    events: tuple           
     errors: tuple
     symbols: tuple
     literals: tuple
     records: tuple
 
     @property
-    def open_record(self):
+    def open_record(self): #An open T record is a T record that is still being filled with object code.
         for record in self.records:
             if record.is_open:
                 return record
         return None
 
 
-def t_row(record, is_open=False):
+def t_row(record, is_open=False): 
+    #This function takes an existing T record and converts it into a RecordRow object.
+#because we want to store the T record in a format that our trace file can understand and display.
     return RecordRow("T", record.text(), record.start, record.length, f"{record.mask:03X}",
                      " ".join(item.hex for item in record.items), record.is_correction, is_open,
                      record.note)
 
 
-def copy_records(asm, finished):
-    """All records produced so far. Before END the H length is shown as 000000 (allowed by R7)."""
+def copy_records(asm, finished): 
+    #This function collects all the object records created so far and makes copies of them for the Snapshot.
     length = asm.locctr - asm.start_address if finished else 0
     rows = [RecordRow("H", header_text(asm.program_name, asm.start_address, length),
                       asm.start_address, length)]
@@ -96,26 +99,26 @@ def copy_records(asm, finished):
         rows.append(t_row(asm.program.open_record, is_open=True))
     if asm.entry_address is not None:
         rows.append(RecordRow("E", end_text(asm.entry_address), asm.entry_address))
-    return tuple(rows)
+    return tuple(rows) #returns all the records together as a tuple.
 
 
-def copy_symtab(symtab):
+def copy_symtab(symtab): #This function takes the current symbol table and prepares its information to be displayed in the trace.
     return tuple(SymbolRow(s.name, s.address, s.defined, tuple(r.describe() for r in s.refs))
                  for s in symtab.values())
 
 
-def copy_littab(littab):
+def copy_littab(littab): #This function takes the current literal table and prepares its information to be displayed in the trace.
     return tuple(LiteralRow(lit.text, len(lit.value), lit.value.hex().upper(), lit.address, lit.placed,
                             tuple(r.describe() for r in lit.refs))
                  for lit in littab.values())
 
 
-# ------------------------------------------------------------------------- text file
-
-def _hex(value):
+def _hex(value): #This function converts a number into hexadecimal using six digits.
     return f"{value:06X}" if value is not None else "------"
 
-
+# the snapshot_text() function converts one Snapshot into a readable report.
+# it shows what happened during one assembly line, including the LOCCTR, 
+# generated object code, errors, symbol table, literal table, and object records."
 def snapshot_text(snap):
     origin = f" (original line {snap.original_line_no})" if snap.original_line_no else ""
     out = ["=" * 78,
@@ -150,7 +153,9 @@ def snapshot_text(snap):
         out.append(f"    {record.text}{tag}")
     return out
 
-
+#the render_trace() function creates the complete trace report of the assembler. 
+# it first displays the rearrangement report, then shows the Snapshot of each assembly step,
+#  and finally displays the final object program.
 def render_trace(result):
     """The whole trace as text: rearrangement report, then one block per line."""
     lines = result.rearrangement.report_lines()
